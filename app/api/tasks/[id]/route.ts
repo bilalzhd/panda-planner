@@ -5,6 +5,7 @@ import { requireUser, projectWhereForUser, ensureProjectPermission } from '@/lib
 import { sendTaskAssignedEmail, sendTaskStatusChangedEmail } from '@/lib/email'
 import { getAssignedUserIds, normalizeAssignedUserIds } from '@/lib/task-assignees'
 import { publicUserSelect } from '@/lib/api-selects'
+import { attachmentPublicSelect, removeAttachmentFiles } from '@/lib/attachments'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -17,7 +18,7 @@ export async function GET(_req: NextRequest, props: Params) {
   const projectWhere = await projectWhereForUser(user.id)
   const task = await prisma.task.findFirst({
     where: { id: params.id, project: projectWhere },
-    include: { project: true, assignedTo: { select: publicUserSelect }, createdBy: { select: publicUserSelect }, comments: { include: { author: { select: publicUserSelect } } }, attachments: true, timesheets: true },
+    include: { project: true, assignedTo: { select: publicUserSelect }, createdBy: { select: publicUserSelect }, comments: { include: { author: { select: publicUserSelect } } }, attachments: { select: attachmentPublicSelect }, timesheets: true },
   })
   if (!task) return Response.json({ error: 'Not found' }, { status: 404 })
   return Response.json(task)
@@ -50,7 +51,7 @@ export async function PATCH(req: NextRequest, props: Params) {
       dueDate: dueDate ? new Date(dueDate) : undefined,
       assignedTo: assigneesProvided ? { set: nextAssignedToIds.map((id) => ({ id })) } : undefined,
     },
-    include: { project: true, assignedTo: { select: publicUserSelect }, createdBy: { select: publicUserSelect }, comments: { include: { author: { select: publicUserSelect } } }, attachments: true, timesheets: true },
+    include: { project: true, assignedTo: { select: publicUserSelect }, createdBy: { select: publicUserSelect }, comments: { include: { author: { select: publicUserSelect } } }, attachments: { select: attachmentPublicSelect }, timesheets: true },
   })
   if (assigneesProvided) {
     const previousAssigneeIds = new Set(getAssignedUserIds(existing))
@@ -90,10 +91,12 @@ export async function DELETE(_req: NextRequest, props: Params) {
   const canEdit = await ensureProjectPermission(user, existing.projectId, 'EDIT')
   if (!canEdit) return Response.json({ error: 'Read-only access' }, { status: 403 })
   // Delete dependent records first to avoid FK constraint errors
+  const files = await prisma.attachment.findMany({ where: { taskId: params.id }, select: { storagePath: true } })
   await prisma.comment.deleteMany({ where: { taskId: params.id } })
   await prisma.attachment.deleteMany({ where: { taskId: params.id } })
   await prisma.timesheet.deleteMany({ where: { taskId: params.id } })
   await prisma.taskSchedule.deleteMany({ where: { taskId: params.id } })
   await prisma.task.delete({ where: { id: params.id } })
+  await removeAttachmentFiles(files.map((f) => f.storagePath))
   return new Response(null, { status: 204 })
 }

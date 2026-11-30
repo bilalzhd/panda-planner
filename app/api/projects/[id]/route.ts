@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireUser, projectWhereForUser, ensureProjectPermission } from '@/lib/tenant'
 import { getSupabaseAdmin, MEDIA_BUCKET, ensureBucketExists } from '@/lib/supabase'
+import { removeAttachmentFiles } from '@/lib/attachments'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -103,6 +104,7 @@ export async function DELETE(_req: NextRequest, props: Ctx) {
   // Collect task IDs for cascading deletes
   const tasks = await prisma.task.findMany({ where: { projectId: project.id }, select: { id: true } })
   const taskIds = tasks.map((t) => t.id)
+  const attachmentFiles = await prisma.attachment.findMany({ where: { taskId: { in: taskIds } }, select: { storagePath: true } })
 
   await prisma.$transaction([
     // Delete dependents of tasks first
@@ -116,6 +118,8 @@ export async function DELETE(_req: NextRequest, props: Ctx) {
     // Finally delete the project
     prisma.project.delete({ where: { id: project.id } }),
   ])
+
+  await removeAttachmentFiles(attachmentFiles.map((f) => f.storagePath))
 
   // Best-effort: delete media files for this project from storage
   try {
