@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: panda
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway database for this job only. The tests refuse to run unless the URL is local.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/panda
+      # Dummy values: enough for `next build`, nothing here talks to Clerk or sends mail.
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
+      CLERK_SECRET_KEY: sk_test_dummy
+      CREDENTIALS_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci --legacy-peer-deps
+
+      # Applies every migration to an empty database exactly as a deploy would
+      # (this also exercises scripts/migrate-deploy.js).
+      - name: Migrations apply from scratch
+        run: npm run migrate:deploy
+
+      # Fails when schema.prisma changed without a matching migration. With migrate deploy
+      # that would otherwise go live without the column/table/index and break at runtime.
+      - name: Schema matches migrations
+        run: |
+          npx prisma migrate diff \
+            --from-url "$DATABASE_URL" \
+            --to-schema-datamodel prisma/schema.prisma \
+            --exit-code \
+          || { echo "::error::schema.prisma has changes without a migration. Run: npx prisma migrate dev --name <what_changed>"; exit 1; }
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: PIN lockout tests
+        run: npx --yes tsx@4 scripts/pin-guard.test.ts
+
+      - name: Dashboard query tests
+        run: npx --yes tsx@4 scripts/dashboard-equivalence.test.ts
+
+      - name: Build
+        run: npm run build

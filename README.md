@@ -70,6 +70,15 @@ Deploying schema changes
 - If a migration fails the build stops and the previous deploy stays live. If `schema.prisma` has changes without a migration, the build log prints a `WARNING` with the missing SQL.
 - If migrations need a direct (non-pooled) connection, set `DIRECT_URL` in Netlify. `SKIP_MIGRATE=1` skips the step in an emergency.
 
+Checks (CI)
+
+- `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: migrations applied to an empty Postgres, a check that `schema.prisma` has no changes without a migration, `tsc`, the PIN-lockout and dashboard-query tests, and `next build`.
+- Run the same things locally against a throwaway Postgres (the tests refuse non-local databases and wipe their tables):
+  - `DATABASE_URL=postgresql://postgres@127.0.0.1:5432/panda npm run migrate:deploy`
+  - `npx tsc --noEmit`
+  - `npx tsx scripts/pin-guard.test.ts` and `npx tsx scripts/dashboard-equivalence.test.ts`
+- Every merge to `main` starts a production deploy on Netlify, so group related changes into one PR.
+
 Environment
 
 - Supabase storage configuration in `.env` (see `.env.example`):
