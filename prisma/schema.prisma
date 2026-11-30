@@ -344,11 +344,13 @@ model UserMessage {
   project    Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
   projectId  String?
   content    String   @db.Text
+  readAt     DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([receiverId, createdAt])
   @@index([senderId, receiverId, createdAt])
+  @@index([receiverId, readAt])
 }
 
 // NextAuth required models

@@ -94,6 +94,11 @@ export default async function MessagesPage() {
       orderBy: { createdAt: 'asc' },
       include: { sender: { select: { id: true, name: true, email: true } } },
     })
+    // The first conversation is shown straight away, so it counts as read.
+    await prisma.userMessage.updateMany({
+      where: { senderId: first.id, receiverId: user.id, readAt: null },
+      data: { readAt: new Date() },
+    })
   }
   return (
     <div className="space-y-3">
