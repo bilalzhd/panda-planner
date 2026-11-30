@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { timesheetSchema } from '@/lib/validators'
 import { NextRequest } from 'next/server'
 import { requireUser, projectWhereForUser, ensureProjectPermission } from '@/lib/tenant'
+import { publicUserSelect } from '@/lib/api-selects'
 
 export async function GET(req: NextRequest) {
   const { user, workspaceId } = await requireUser()
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
         lte: to ? new Date(to) : undefined,
       },
     },
-    include: { task: { include: { project: true } }, user: true },
+    include: { task: { include: { project: true } }, user: { select: publicUserSelect } },
     orderBy: { date: 'desc' },
   })
   return Response.json(timesheets)
