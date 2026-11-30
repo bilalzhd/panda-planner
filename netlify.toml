@@ -2,5 +2,7 @@
   command = "npm run migrate:deploy && npm run build"
 
 [build.environment]
+  # nodemailer 10 needs Node >= 20 (Next 14 supports 18-22)
+  NODE_VERSION = "20"
   # So npm doesn't fail installs on peer conflicts in cached lockfiles
   NPM_FLAGS = "--legacy-peer-deps"

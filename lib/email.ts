@@ -45,7 +45,7 @@ export function getTransport() {
   const url = process.env.EMAIL_SERVER
   if (url) {
     const debug = process.env.EMAIL_DEBUG === 'true'
-    return nodemailer.createTransport(url, { logger: debug, debug })
+    return nodemailer.createTransport({ url, logger: debug, debug })
   }
   throw new Error('Email transport not configured. Set BREVO_API_KEY or EMAIL_SERVER')
 }
