@@ -82,6 +82,6 @@ For a full changelog, see the dedicated page at `/changelog` when running the ap
   - `BREVO_SMTP_LOGIN`, `BREVO_SMTP_PASSWORD` — Brevo SMTP credentials
   - `BREVO_SMTP_HOST`=`smtp-relay.brevo.com`, `BREVO_SMTP_PORT`=`587`
   - Optional: `EMAIL_DEBUG=true` to enable transport logging
-- Verify connectivity and config in production via: `GET /api/email/verify`.
+- Verify connectivity and config in production via: `GET /api/email/verify` (signed-in workspace admins only; `?send=1` mails only your own address or `EMAIL_TEST_TO`). `GET /api/email/test` has the same restrictions.
   - Returns which transport is selected and whether `transporter.verify()` succeeds.
   - No secrets are returned; only booleans and metadata.

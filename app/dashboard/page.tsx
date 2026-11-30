@@ -5,6 +5,7 @@ import { KanbanBoard } from '@/components/kanban-board'
 import { requireUser, projectWhereForUser } from '@/lib/tenant'
 import { Progress } from '@/components/ui/progress'
 import { assignmentRank, isAssignedToUser } from '@/lib/task-assignees'
+import { publicUserSelect } from '@/lib/api-selects'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,12 +22,12 @@ async function getData() {
           lt: new Date(new Date().setDate(new Date().getDate() + 1)),
         },
       },
-      include: { assignedTo: true },
+      include: { assignedTo: { select: publicUserSelect } },
       orderBy: { dueDate: 'asc' },
     }),
     prisma.task.findMany({
       where: { project: projectWhere },
-      include: { assignedTo: true },
+      include: { assignedTo: { select: publicUserSelect } },
       orderBy: { createdAt: 'desc' },
     }),
     prisma.timesheet.findMany({ where: { task: { project: projectWhere } } }),

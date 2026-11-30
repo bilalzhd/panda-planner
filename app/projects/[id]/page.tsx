@@ -6,6 +6,7 @@ import { DeleteProject } from '@/components/delete-project'
 import { EditableProjectTitle } from '@/components/editable-project-title'
 import { ArchiveProject } from '@/components/archive-project'
 import { assignmentRank } from '@/lib/task-assignees'
+import { publicUserSelect } from '@/lib/api-selects'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ async function getProject(id: string) {
   const projectWhere = await projectWhereForUser(user.id, { includeArchived: true, workspaceId })
   const project = await prisma.project.findFirst({
     where: { id, AND: [projectWhere] },
-    include: { tasks: { orderBy: [{ status: 'asc' }, { createdAt: 'desc' }], include: { assignedTo: true, createdBy: true, timesheets: true } } },
+    include: { tasks: { orderBy: [{ status: 'asc' }, { createdAt: 'desc' }], include: { assignedTo: { select: publicUserSelect }, createdBy: { select: publicUserSelect }, timesheets: { select: { hours: true } } } } },
   })
   if (!project) notFound()
   const superAdmin = scope.isSuperAdmin

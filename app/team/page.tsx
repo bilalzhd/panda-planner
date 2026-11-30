@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { RemoveMemberButton } from '@/components/remove-member-button'
 import { Button } from '@/components/ui/button'
+import { publicUserSelect, projectSummarySelect } from '@/lib/api-selects'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,12 +18,12 @@ export default async function TeamPage() {
 
   const members = await prisma.membership.findMany({
     where: { teamId: currentTeamId },
-    include: { user: true },
+    include: { user: { select: publicUserSelect } },
     orderBy: { createdAt: 'asc' },
   })
   const tasks = await prisma.task.findMany({
     where: { project: { teamId: currentTeamId } },
-    include: { project: true, assignedTo: true },
+    include: { project: { select: projectSummarySelect }, assignedTo: { select: publicUserSelect } },
   })
 
   return (
