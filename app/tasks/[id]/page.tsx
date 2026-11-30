@@ -6,8 +6,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { revalidatePath } from 'next/cache'
 import { FormSubmit } from '@/components/form-submit'
-import { requireUser, projectWhereForUser } from '@/lib/tenant'
+import { requireUser, projectWhereForUser, ensureProjectPermission } from '@/lib/tenant'
 import { publicUserSelect } from '@/lib/api-selects'
+import { attachmentPublicSelect } from '@/lib/attachments'
+import { TaskAttachments } from '@/components/task-attachments'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +18,7 @@ async function getTask(id: string) {
   const projectWhere = await projectWhereForUser(user.id)
   const task = await prisma.task.findFirst({
     where: { id, project: projectWhere },
-    include: { project: true, assignedTo: { select: publicUserSelect }, createdBy: { select: publicUserSelect }, comments: { include: { author: { select: publicUserSelect } }, orderBy: { createdAt: 'asc' } }, attachments: true, timesheets: { include: { user: { select: publicUserSelect } }, orderBy: { date: 'desc' } } },
+    include: { project: true, assignedTo: { select: publicUserSelect }, createdBy: { select: publicUserSelect }, comments: { include: { author: { select: publicUserSelect } }, orderBy: { createdAt: 'asc' } }, attachments: { select: attachmentPublicSelect, orderBy: { createdAt: 'desc' } }, timesheets: { include: { user: { select: publicUserSelect } }, orderBy: { date: 'desc' } } },
   })
   if (!task) notFound()
   return task
@@ -54,19 +56,6 @@ async function addTimesheet(data: FormData) {
   revalidatePath(`/tasks/${payload.taskId}`)
 }
 
-async function uploadAttachment(_prevState: any, data: FormData) {
-  'use server'
-  const taskId = String(data.get('taskId'))
-  const uploadedById = (data.get('uploadedById') as string) || undefined
-  const file = data.get('file') as File | null
-  if (!file) throw new Error('file required')
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || ''}/api/tasks/${taskId}/attachments`, {
-    method: 'POST',
-    body: data,
-  })
-  if (!res.ok) throw new Error('Upload failed')
-}
-
 async function updateStatus(data: FormData) {
   'use server'
   const { user } = await requireUser()
@@ -82,6 +71,8 @@ async function updateStatus(data: FormData) {
 export default async function TaskPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const task = await getTask(params.id)
+  const { user } = await requireUser()
+  const canEdit = await ensureProjectPermission(user, task.projectId, 'EDIT')
   const assigneeNames = task.assignedTo
     .map((assignee) => assignee.name || assignee.email || 'User')
     .join(', ')
@@ -134,24 +125,16 @@ export default async function TaskPage(props: { params: Promise<{ id: string }> 
             </form>
           </CardContent>
         </Card>
-        {/* <Card>
+        <Card>
           <CardHeader className="font-semibold">Attachments</CardHeader>
           <CardContent>
-            <ul className="space-y-2">
-              {task.attachments.map((a) => (
-                <li key={a.id} className="flex items-center justify-between text-sm">
-                  <a href={a.url} target="_blank" className="hover:underline">{a.filename}</a>
-                  <span className="text-white/50">{(a.size/1024).toFixed(1)} KB</span>
-                </li>
-              ))}
-            </ul>
-            <form action={uploadAttachment.bind(null, null)} className="mt-3 grid gap-2" encType="multipart/form-data">
-              <input type="hidden" name="taskId" value={task.id} />
-              <input className="text-sm" type="file" name="file" required />
-              <div><Button type="submit">Upload</Button></div>
-            </form>
-        </CardContent>
-        </Card>*/}
+            <TaskAttachments
+              taskId={task.id}
+              canEdit={!!canEdit}
+              initial={task.attachments.map((a) => ({ id: a.id, filename: a.filename, url: a.url, size: a.size, createdAt: a.createdAt.toISOString() }))}
+            />
+          </CardContent>
+        </Card>
         <Card>
         <CardHeader className="font-semibold">Timesheets</CardHeader>
         <CardContent>

@@ -50,6 +50,7 @@ v0.2.0 — 2025-09-15
   - Endpoints updated: `/api/tasks` and `/api/tasks/[id]` include `createdBy` in responses.
   - UI: `components/project-board.tsx` prepared to surface task author metadata.
 - Projects API: Added `DELETE /api/projects/[id]` to cascade delete tasks, comments, attachments, timesheets, credentials, and best-effort removal of project media in Supabase Storage.
+- Task attachments: stored in a private Supabase bucket (5 MB limit, Netlify's request cap). Files are served through `/api/attachments/<id>/download`, which checks project access and redirects to a 60-second signed URL. Attachments uploaded before this change were written to local disk, which Netlify discards, so they return 410 and must be re-uploaded.
 - Media API: Excludes internal `_meta.json` from listings and uses Node `Buffer` for metadata writes. Honors `SUPABASE_MEDIA_SIGNED` and `SUPABASE_SIGNED_URL_TTL`.
   - Endpoint: `/api/projects/[id]/media` (list/upload/delete) behavior updated.
 - UI/Navigation: Added `components/mobile-footer-nav.tsx` and linked new sections in `app/layout.tsx`. Sidebar now supports expanding/collapsing long menus and improved scrolling. Adjusted timesheet grid sticky cell background for better contrast.
@@ -83,6 +84,7 @@ Environment
 
 - Supabase storage configuration in `.env` (see `.env.example`):
   - `SUPABASE_URL`, `SUPABASE_PUBLIC_URL`, `SUPABASE_BUCKET`
+  - `SUPABASE_ATTACHMENTS_BUCKET` (optional; task attachments bucket, default `task-attachments`, created private on first upload)
   - `SUPABASE_MEDIA_SIGNED` (set `true` for private bucket)
   - `SUPABASE_SIGNED_URL_TTL` (signed URL lifetime in seconds)
   - `SUPABASE_SERVICE_ROLE_KEY` (server-side operations)

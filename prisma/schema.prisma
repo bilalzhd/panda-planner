@@ -220,7 +220,8 @@ model Attachment {
   task         Task     @relation(fields: [taskId], references: [id])
   taskId       String
   filename     String
-  url          String // e.g., /uploads/... relative path
+  url          String // download route for new files (/api/attachments/<id>/download); legacy rows hold /uploads/... paths whose files no longer exist
+  storagePath  String? // object key in the private Supabase attachments bucket; null for legacy rows
   size         Int
   mimeType     String
   uploadedBy   User?    @relation("AttachmentsUploaded", fields: [uploadedById], references: [id])

@@ -34,3 +34,22 @@ export async function ensureBucketExists() {
     await supabase.storage.updateBucket(MEDIA_BUCKET, { public: desiredPublic })
   }
 }
+
+// Task attachments live in their own bucket that is always private: files are only
+// reachable through /api/attachments/<id>/download, which checks project access first.
+export const ATTACHMENTS_BUCKET = process.env.SUPABASE_ATTACHMENTS_BUCKET || 'task-attachments'
+
+let attachmentsBucketReady = false
+
+export async function ensureAttachmentsBucket() {
+  if (attachmentsBucketReady) return
+  const supabase = getSupabaseAdmin()
+  const { data: bucket } = await supabase.storage.getBucket(ATTACHMENTS_BUCKET)
+  if (!bucket) {
+    const { error } = await supabase.storage.createBucket(ATTACHMENTS_BUCKET, { public: false })
+    if (error && !/exists/i.test(String(error.message))) throw error
+  } else if (bucket.public) {
+    await supabase.storage.updateBucket(ATTACHMENTS_BUCKET, { public: false })
+  }
+  attachmentsBucketReady = true
+}
