@@ -41,6 +41,11 @@ model User {
   image              String?
   // Hashed PIN used to reveal credentials (format: salt:hash, using scrypt)
   credentialsPinHash String?
+  // Brute-force protection for the PIN (see lib/pin-guard.ts)
+  credentialsPinAttempts    Int       @default(0)   // wrong-or-pending attempts in the current window
+  credentialsPinAttemptAt   DateTime?               // time of the latest attempt
+  credentialsPinLockouts    Int       @default(0)   // consecutive lockouts; drives the lock duration
+  credentialsPinLockedUntil DateTime?
 
   tasksAssigned      Task[]                  @relation("TasksAssigned")
   tasksCreated       Task[]                  @relation("TasksCreated")
