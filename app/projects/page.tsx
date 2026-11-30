@@ -22,7 +22,8 @@ async function getProjects(query?: string, archived = false) {
   return prisma.project.findMany({ where, orderBy: { createdAt: 'desc' } })
 }
 
-export default async function ProjectsPage({ searchParams }: { searchParams?: { q?: string } }) {
+export default async function ProjectsPage(props: { searchParams?: Promise<{ q?: string }> }) {
+  const searchParams = await props.searchParams;
   const q = (searchParams?.q || '').trim()
   const [projects, archived] = await Promise.all([
     getProjects(q, false),

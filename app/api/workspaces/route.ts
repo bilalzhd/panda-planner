@@ -14,7 +14,7 @@ export async function GET() {
     .map((m) => m.team)
     .filter((team): team is { id: string; name: string; ownerId: string } => !!team)
     .sort((a, b) => a.name.localeCompare(b.name))
-  const cookieValue = cookies().get(WORKSPACE_COOKIE_NAME)?.value || null
+  const cookieValue = (await cookies()).get(WORKSPACE_COOKIE_NAME)?.value || null
   let activeWorkspaceId = cookieValue && workspaces.some((w) => w.id === cookieValue) ? cookieValue : workspaceId
   if (!activeWorkspaceId) {
     activeWorkspaceId = workspaces[0]?.id || null

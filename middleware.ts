@@ -9,9 +9,9 @@ const isPublicRoute = createRouteMatcher([
   '/uploads(.*)'
 ])
 
-export default clerkMiddleware((auth, req) => {
+export default clerkMiddleware(async (auth, req) => {
   if (isPublicRoute(req)) return
-  auth().protect()
+  await auth.protect()
 })
 
 export const config = {

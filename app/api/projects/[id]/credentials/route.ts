@@ -5,7 +5,8 @@ import { credentialSchema } from '@/lib/validators'
 import { encryptSecret } from '@/lib/crypto'
 
 // List credentials for a project (masked)
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   if (!workspaceId) {
     return Response.json({ error: 'Select a workspace first' }, { status: 400 })
@@ -21,7 +22,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 }
 
 // Create a credential for a project
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   if (!workspaceId) {
     return Response.json({ error: 'Select a workspace first' }, { status: 400 })

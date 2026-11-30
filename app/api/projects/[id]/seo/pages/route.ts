@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { requireSeoProject } from '@/lib/seo'
 
-type Ctx = { params: { id: string } }
+type Ctx = { params: Promise<{ id: string }> }
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -11,7 +11,8 @@ const createSchema = z.object({
   primaryKeyword: z.string().trim().max(200).optional().nullable(),
 })
 
-export async function GET(_req: NextRequest, { params }: Ctx) {
+export async function GET(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const ctx = await requireSeoProject(params.id, 'READ')
   if ('error' in ctx) return ctx.error
   const pages = await prisma.seoPage.findMany({
@@ -27,7 +28,8 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   return Response.json({ pages })
 }
 
-export async function POST(req: NextRequest, { params }: Ctx) {
+export async function POST(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const ctx = await requireSeoProject(params.id, 'EDIT')
   if ('error' in ctx) return ctx.error
   const parsed = createSchema.safeParse(await req.json().catch(() => ({})))

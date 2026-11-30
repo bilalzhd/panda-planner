@@ -3,9 +3,10 @@ import { NextRequest } from 'next/server'
 import { requireUser, projectWhereForUser, ensureProjectPermission } from '@/lib/tenant'
 import { publicUserSelect } from '@/lib/api-selects'
 
-type Params = { params: { id: string } }
+type Params = { params: Promise<{ id: string }> }
 
-export async function GET(_req: NextRequest, { params }: Params) {
+export async function GET(_req: NextRequest, props: Params) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   if (!workspaceId) {
     return Response.json({ error: 'Select a workspace first' }, { status: 400 })
@@ -17,7 +18,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
   return Response.json(comments)
 }
 
-export async function POST(req: NextRequest, { params }: Params) {
+export async function POST(req: NextRequest, props: Params) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   if (!workspaceId) {
     return Response.json({ error: 'Select a workspace first' }, { status: 400 })

@@ -1,9 +1,10 @@
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/tenant'
 
-type Params = { params: { id: string; userId: string } }
+type Params = { params: Promise<{ id: string; userId: string }> }
 
-export async function DELETE(_req: Request, { params }: Params) {
+export async function DELETE(_req: Request, props: Params) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   if (!workspaceId || workspaceId !== params.id) {
     return Response.json({ error: 'Not found' }, { status: 404 })

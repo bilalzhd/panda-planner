@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { getSupabaseAdmin, MEDIA_BUCKET, getPublicUrl, ensureBucketExists } from '@/lib/supabase'
 import { randomUUID } from 'crypto'
 
-type Ctx = { params: { id: string } }
+type Ctx = { params: Promise<{ id: string }> }
 
 async function ensureProjectAccess(projectId: string, level: 'READ' | 'EDIT') {
   const { user, workspaceId } = await requireUser()
@@ -17,7 +17,8 @@ async function ensureProjectAccess(projectId: string, level: 'READ' | 'EDIT') {
   return { user, project }
 }
 
-export async function GET(_req: NextRequest, { params }: Ctx) {
+export async function GET(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const access = await ensureProjectAccess(params.id, 'READ')
   if (!access) return Response.json({ error: 'Not found' }, { status: 404 })
 
@@ -69,7 +70,8 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   }
 }
 
-export async function POST(req: NextRequest, { params }: Ctx) {
+export async function POST(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   try {
     const access = await ensureProjectAccess(params.id, 'EDIT')
     if (!access) return Response.json({ error: 'Not found' }, { status: 404 })
@@ -123,7 +125,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: Ctx) {
+export async function DELETE(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   try {
     const access = await ensureProjectAccess(params.id, 'EDIT')
     if (!access) return Response.json({ error: 'Not found' }, { status: 404 })
@@ -144,7 +147,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
       const metaPath = `${params.id}/_meta.json`
       const { data: metaFile } = await supabase.storage.from(MEDIA_BUCKET).download(metaPath)
       if (metaFile) {
-        const meta = JSON.parse(await metaFile.text() || '{}') || {}
+        const meta = JSON.parse((await metaFile.text()) || '{}') || {}
         const filename = path.split('/').pop() as string
         if (meta[filename]) {
           delete meta[filename]

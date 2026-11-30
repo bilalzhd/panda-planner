@@ -9,7 +9,8 @@ function normalizeEmail(email: string) {
   return email.trim().toLowerCase()
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   const capability = await getUserCapability(user.id, workspaceId)
   if (!capability.canEditUsers) {
@@ -104,7 +105,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return Response.json({ ok: true })
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   const capability = await getUserCapability(user.id, workspaceId)
   if (!capability.canDeleteUsers) {
