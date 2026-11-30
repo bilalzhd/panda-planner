@@ -3,6 +3,7 @@ import { requireUser } from '@/lib/tenant'
 import Link from 'next/link'
 import { expandSchedules } from '@/lib/schedule'
 import { TeamScheduleDialog } from '@/components/team-schedule-dialog'
+import { publicUserSelect, projectSummarySelect } from '@/lib/api-selects'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,8 +19,8 @@ export default async function TodosPage() {
   const today = startOfDay(new Date())
 
   const [members, tasks, schedules] = await Promise.all([
-    prisma.membership.findMany({ where: { teamId }, include: { user: true }, orderBy: { createdAt: 'asc' } }),
-    prisma.task.findMany({ where: { project: { teamId } }, include: { project: true, assignedTo: true } }),
+    prisma.membership.findMany({ where: { teamId }, include: { user: { select: publicUserSelect } }, orderBy: { createdAt: 'asc' } }),
+    prisma.task.findMany({ where: { project: { teamId } }, include: { project: { select: projectSummarySelect }, assignedTo: { select: publicUserSelect } } }),
     prisma.taskSchedule.findMany({ where: { task: { project: { teamId } } } }),
   ])
 

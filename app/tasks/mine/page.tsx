@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { requireUser, projectWhereForUser } from '@/lib/tenant'
 import Link from 'next/link'
 import { TaskList } from '@/components/task-list'
+import { publicUserSelect, projectSummarySelect } from '@/lib/api-selects'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +11,7 @@ async function getMyTasks() {
   const projectWhere = await projectWhereForUser(user.id)
   const tasks = await prisma.task.findMany({
     where: { project: projectWhere, assignedTo: { some: { id: user.id } } },
-    include: { project: true, assignedTo: true, timesheets: true },
+    include: { project: { select: projectSummarySelect }, assignedTo: { select: publicUserSelect }, timesheets: { select: { hours: true } } },
     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
   })
   return { tasks, user }

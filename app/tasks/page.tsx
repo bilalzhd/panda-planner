@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
 import { requireUser, projectWhereForUser } from '@/lib/tenant'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { publicUserSelect, projectSummarySelect } from '@/lib/api-selects'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +11,7 @@ async function getTasks(status?: string) {
   const projectWhere = await projectWhereForUser(user.id)
   return prisma.task.findMany({
     where: { project: projectWhere, status: status as any || undefined },
-    include: { project: true, assignedTo: true },
+    include: { project: { select: projectSummarySelect }, assignedTo: { select: publicUserSelect } },
     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
   })
 }

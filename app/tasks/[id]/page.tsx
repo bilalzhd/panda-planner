@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { revalidatePath } from 'next/cache'
 import { FormSubmit } from '@/components/form-submit'
 import { requireUser, projectWhereForUser } from '@/lib/tenant'
+import { publicUserSelect } from '@/lib/api-selects'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ async function getTask(id: string) {
   const projectWhere = await projectWhereForUser(user.id)
   const task = await prisma.task.findFirst({
     where: { id, project: projectWhere },
-    include: { project: true, assignedTo: true, createdBy: true, comments: { include: { author: true }, orderBy: { createdAt: 'asc' } }, attachments: true, timesheets: { include: { user: true }, orderBy: { date: 'desc' } } },
+    include: { project: true, assignedTo: { select: publicUserSelect }, createdBy: { select: publicUserSelect }, comments: { include: { author: { select: publicUserSelect } }, orderBy: { createdAt: 'asc' } }, attachments: true, timesheets: { include: { user: { select: publicUserSelect } }, orderBy: { date: 'desc' } } },
   })
   if (!task) notFound()
   return task

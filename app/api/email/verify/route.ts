@@ -1,8 +1,11 @@
 import { getTransport, getEmailConfigSummary } from '@/lib/email'
+import { requireEmailAdmin, resolveTestRecipient } from '@/lib/email-guard'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: Request) {
+  const guard = await requireEmailAdmin()
+  if (!guard.ok) return guard.response
   const meta = getEmailConfigSummary()
   const res: any = { meta }
   try {
@@ -14,9 +17,11 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url)
     const send = searchParams.get('send')
     if (send && send !== '0' && send !== 'false') {
-      const toEnv = process.env.EMAIL_TEST_TO || process.env.EMAIL_FROM || ''
-      const to = (searchParams.get('to') || toEnv).trim()
-      if (to) {
+      const recipient = resolveTestRecipient(searchParams.get('to'), guard.user.email)
+      const to = recipient.ok ? recipient.to : ''
+      if (!recipient.ok) {
+        res.test = { ok: false, error: recipient.error }
+      } else if (to) {
         try {
           const from = process.env.EMAIL_FROM || 'noreply@example.com'
           const now = new Date().toISOString()
