@@ -6,3 +6,13 @@
   NODE_VERSION = "20"
   # So npm doesn't fail installs on peer conflicts in cached lockfiles
   NPM_FLAGS = "--legacy-peer-deps"
+
+# The app now lives on planner.merakommunikation.se (Clerk production only recognises that domain),
+# so send anyone who still uses the old Netlify address there. Matches this host only: deploy
+# previews (deploy-preview-N--meraplanner.netlify.app) are different hosts and are not redirected.
+# 308 keeps the HTTP method, so non-GET callers are not silently turned into GETs.
+[[redirects]]
+  from = "https://meraplanner.netlify.app/*"
+  to = "https://planner.merakommunikation.se/:splat"
+  status = 308
+  force = true
