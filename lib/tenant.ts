@@ -19,16 +19,16 @@ type WorkspaceContext = {
   membershipIds: string[]
 }
 
-function readWorkspaceCookie() {
+async function readWorkspaceCookie() {
   try {
-    return cookies().get(WORKSPACE_COOKIE)?.value || null
+    return (await cookies()).get(WORKSPACE_COOKIE)?.value || null
   } catch {
     return null
   }
 }
 
 async function resolveWorkspaceContext(userId: string): Promise<WorkspaceContext> {
-  const cookieId = readWorkspaceCookie()
+  const cookieId = await readWorkspaceCookie()
   const memberships = await prisma.membership.findMany({
     where: { userId },
     select: { teamId: true },
@@ -53,7 +53,7 @@ type RequireUserOptions = {
 
 export async function requireUser(opts: RequireUserOptions = {}) {
   const { requireWorkspace = false } = opts
-  const { userId } = auth()
+  const { userId } = await auth()
   if (!userId) throw new Error('Unauthorized')
   // Fetch Clerk user details best-effort; avoid hard failure during render
   let cu: Awaited<ReturnType<typeof currentUser>> | null = null

@@ -1,4 +1,5 @@
 "use client"
+import { Suspense } from 'react'
 import { SignUp } from '@clerk/nextjs'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -16,7 +17,7 @@ const getSafeRedirect = (raw: string | null) => {
   }
 }
 
-export default function SignUpPage() {
+function SignUpPageInner() {
   const searchParams = useSearchParams()
   const redirectParam = searchParams.get('redirect_url') || searchParams.get('redirectUrl')
   const redirectTarget = getSafeRedirect(redirectParam)
@@ -29,8 +30,7 @@ export default function SignUpPage() {
         <CardContent>
           <div className="space-y-4">
             <SignUp
-              redirectUrl={redirectTarget}
-              afterSignUpUrl={redirectTarget}
+              forceRedirectUrl={redirectTarget}
               appearance={{ variables: { colorPrimary: '#ffffff' } }}
             />
             <div className="text-sm text-white/70">
@@ -41,5 +41,14 @@ export default function SignUpPage() {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+// Next 15 requires useSearchParams() to sit inside a Suspense boundary.
+export default function SignUpPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignUpPageInner />
+    </Suspense>
   )
 }

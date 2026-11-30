@@ -16,7 +16,8 @@ async function getTasks(status?: string) {
   })
 }
 
-export default async function TasksPage({ searchParams }: { searchParams: { status?: string } }) {
+export default async function TasksPage(props: { searchParams: Promise<{ status?: string }> }) {
+  const searchParams = await props.searchParams;
   const tasks = await getTasks(searchParams.status)
   return (
     <div className="space-y-4">

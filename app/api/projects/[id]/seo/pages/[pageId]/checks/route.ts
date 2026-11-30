@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { requireSeoProject, SEO_MAX_POSITION } from '@/lib/seo'
 
-type Ctx = { params: { id: string; pageId: string } }
+type Ctx = { params: Promise<{ id: string; pageId: string }> }
 
 const intOrNull = (min: number, max: number) =>
   z.preprocess((v) => (v === '' || v === undefined ? null : v), z.coerce.number().int().min(min).max(max).nullable())
@@ -30,7 +30,8 @@ const checkSchema = z.object({
     .max(50),
 })
 
-export async function POST(req: NextRequest, { params }: Ctx) {
+export async function POST(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const ctx = await requireSeoProject(params.id, 'EDIT')
   if ('error' in ctx) return ctx.error
   const parsed = checkSchema.safeParse(await req.json().catch(() => ({})))

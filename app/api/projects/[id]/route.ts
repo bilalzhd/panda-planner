@@ -3,9 +3,10 @@ import { prisma } from '@/lib/prisma'
 import { requireUser, projectWhereForUser, ensureProjectPermission } from '@/lib/tenant'
 import { getSupabaseAdmin, MEDIA_BUCKET, ensureBucketExists } from '@/lib/supabase'
 
-type Ctx = { params: { id: string } }
+type Ctx = { params: Promise<{ id: string }> }
 
-export async function GET(_req: NextRequest, { params }: Ctx) {
+export async function GET(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   if (!workspaceId) {
     return Response.json({ error: 'Select a workspace first' }, { status: 400 })
@@ -25,7 +26,8 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   })
 }
 
-export async function PATCH(req: NextRequest, { params }: Ctx) {
+export async function PATCH(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   if (!workspaceId) {
     return Response.json({ error: 'Select a workspace first' }, { status: 400 })
@@ -85,7 +87,8 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: Ctx) {
+export async function DELETE(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   if (!workspaceId) {
     return Response.json({ error: 'Select a workspace first' }, { status: 400 })

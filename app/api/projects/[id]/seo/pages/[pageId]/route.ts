@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { requireSeoProject } from '@/lib/seo'
 
-type Ctx = { params: { id: string; pageId: string } }
+type Ctx = { params: Promise<{ id: string; pageId: string }> }
 
 const patchSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
@@ -11,7 +11,8 @@ const patchSchema = z.object({
   primaryKeyword: z.string().trim().max(200).nullable().optional(),
 })
 
-export async function PATCH(req: NextRequest, { params }: Ctx) {
+export async function PATCH(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const ctx = await requireSeoProject(params.id, 'EDIT')
   if ('error' in ctx) return ctx.error
   const parsed = patchSchema.safeParse(await req.json().catch(() => ({})))
@@ -31,7 +32,8 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 }
 
 // Pages are archived (hidden) rather than deleted so their history is preserved.
-export async function DELETE(_req: NextRequest, { params }: Ctx) {
+export async function DELETE(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const ctx = await requireSeoProject(params.id, 'EDIT')
   if ('error' in ctx) return ctx.error
   const page = await prisma.seoPage.findFirst({ where: { id: params.pageId, projectId: params.id } })

@@ -79,7 +79,8 @@ async function updateStatus(data: FormData) {
   revalidatePath(`/tasks/${taskId}`)
 }
 
-export default async function TaskPage({ params }: { params: { id: string } }) {
+export default async function TaskPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const task = await getTask(params.id)
   const assigneeNames = task.assignedTo
     .map((assignee) => assignee.name || assignee.email || 'User')

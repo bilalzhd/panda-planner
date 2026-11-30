@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { requireSeoProject } from '@/lib/seo'
 
-type Ctx = { params: { id: string } }
+type Ctx = { params: Promise<{ id: string }> }
 
 const patchSchema = z.object({
   enabled: z.boolean().optional(),
@@ -15,13 +15,15 @@ function shape(p: { seoReportEnabled: boolean; seoReportDay: number; seoReportEx
   return { enabled: p.seoReportEnabled, day: p.seoReportDay, extraEmails: p.seoReportExtraEmails, lastSentAt: p.seoReportLastSentAt }
 }
 
-export async function GET(_req: NextRequest, { params }: Ctx) {
+export async function GET(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const ctx = await requireSeoProject(params.id, 'READ')
   if ('error' in ctx) return ctx.error
   return Response.json(shape(ctx.project))
 }
 
-export async function PATCH(req: NextRequest, { params }: Ctx) {
+export async function PATCH(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const ctx = await requireSeoProject(params.id, 'EDIT')
   if ('error' in ctx) return ctx.error
   const parsed = patchSchema.safeParse(await req.json().catch(() => ({})))

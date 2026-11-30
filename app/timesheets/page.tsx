@@ -12,7 +12,10 @@ export const dynamic = 'force-dynamic'
 function startOfDay(d: Date) { const x = new Date(d); x.setHours(0,0,0,0); return x }
 function addDays(d: Date, n: number) { const x = new Date(d); x.setDate(x.getDate()+n); return x }
 
-export default async function TimesheetsPage({ searchParams }: { searchParams: { from?: string; to?: string; range?: string } }) {
+export default async function TimesheetsPage(
+  props: { searchParams: Promise<{ from?: string; to?: string; range?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { user } = await requireUser()
   const projectWhere = await projectWhereForUser(user.id)
 

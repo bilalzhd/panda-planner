@@ -1,5 +1,5 @@
 "use client"
-import { useMemo, useState } from 'react'
+import { useMemo, useState, Suspense } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { CredentialIcon } from '@/components/credential-icon'
@@ -12,7 +12,7 @@ type Revealed = {
   projects: { projectId: string; projectName: string; credentials: { id: string; label: string; username?: string | null; password: string }[] }[]
 }
 
-export default function CredentialsPage() {
+function CredentialsPageInner() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const projectFilter = searchParams?.get('projectId') || ''
@@ -122,5 +122,14 @@ export default function CredentialsPage() {
         </div>
       )}
     </div>
+  )
+}
+
+// Next 15 requires useSearchParams() to sit inside a Suspense boundary.
+export default function CredentialsPage() {
+  return (
+    <Suspense fallback={null}>
+      <CredentialsPageInner />
+    </Suspense>
   )
 }

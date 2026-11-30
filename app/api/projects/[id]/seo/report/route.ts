@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server'
 import { buildSeoReport, requireSeoProject } from '@/lib/seo'
 
-type Ctx = { params: { id: string } }
+type Ctx = { params: Promise<{ id: string }> }
 
 // GET ?from=YYYY-MM-DD&to=YYYY-MM-DD (defaults to the last 30 days)
-export async function GET(req: NextRequest, { params }: Ctx) {
+export async function GET(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const ctx = await requireSeoProject(params.id, 'READ')
   if ('error' in ctx) return ctx.error
   const sp = req.nextUrl.searchParams

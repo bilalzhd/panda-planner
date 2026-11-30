@@ -55,7 +55,11 @@ function hexToRgb(hex: string) {
   return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) }
 }
 
-export default async function ProjectPage({ params, searchParams }: { params: { id: string }; searchParams?: { tab?: string } }) {
+export default async function ProjectPage(
+  props: { params: Promise<{ id: string }>; searchParams?: Promise<{ tab?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { project, user, accessLevel } = await getProject(params.id)
   const initialTab = searchParams?.tab || undefined
   const startOfToday = new Date(new Date().toDateString())

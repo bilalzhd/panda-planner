@@ -13,7 +13,8 @@ async function getProject(id: string) {
   return project
 }
 
-export default async function ProjectMediaPage({ params }: { params: { id: string } }) {
+export default async function ProjectMediaPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const project = await getProject(params.id)
   return (
     <div className="space-y-4">

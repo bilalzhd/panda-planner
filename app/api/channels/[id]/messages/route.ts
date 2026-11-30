@@ -5,7 +5,8 @@ import { publicUserSelect } from '@/lib/api-selects'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   if (!workspaceId) return Response.json({ error: 'Select a workspace first' }, { status: 400 })
   const channelId = params.id
@@ -19,7 +20,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   return Response.json(items)
 }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, workspaceId } = await requireUser()
   if (!workspaceId) return Response.json({ error: 'Select a workspace first' }, { status: 400 })
   const channelId = params.id
