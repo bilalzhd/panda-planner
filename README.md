@@ -68,7 +68,7 @@ Deploying schema changes
 - Netlify runs `npm run migrate:deploy` (`scripts/migrate-deploy.js`) before the build. It applies pending migrations and never drops data on its own. (It replaced `prisma db push --accept-data-loss`.)
 - The first run against the old `db push`-created database baselines the existing migrations automatically; after that it is a plain `prisma migrate deploy`.
 - If a migration fails the build stops and the previous deploy stays live. If `schema.prisma` has changes without a migration, the build log prints a `WARNING` with the missing SQL.
-- If migrations need a direct (non-pooled) connection, set `DIRECT_URL` in Netlify. `SKIP_MIGRATE=1` skips the step in an emergency.
+- Migrations use the database's direct (non-pooled) host: for Neon the script derives it from the `-pooler` URL automatically, otherwise set `DIRECT_URL` in Netlify. If another build holds the migration lock it retries 3 times, then runs once without the lock rather than blocking the deploy. `SKIP_MIGRATE=1` skips the step in an emergency.
 
 Checks (CI)
 

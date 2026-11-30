@@ -11,9 +11,12 @@
  *
  * Env:
  *   DATABASE_URL            used by the app and, unless overridden below, by migrations
- *   DIRECT_URL / MIGRATE_DATABASE_URL   optional non-pooled URL for migrations (pgbouncer/Supabase
- *                           transaction poolers do not support the advisory lock migrate uses)
+ *   DIRECT_URL / MIGRATE_DATABASE_URL   optional non-pooled URL for migrations. Poolers (pgbouncer,
+ *                           Supabase, Neon "-pooler" hosts) do not handle the advisory lock migrate
+ *                           takes: a lock can be left behind and block every later deploy. For Neon the
+ *                           direct host is derived automatically (same URL without "-pooler").
  *   SKIP_MIGRATE=1          skip entirely (emergency escape hatch)
+ *   MIGRATE_LOCK_WAIT_MS    pause between retries when the lock is busy (default 20000)
  */
 const { spawnSync } = require('node:child_process')
 const fs = require('node:fs')
@@ -27,17 +30,65 @@ if (process.env.SKIP_MIGRATE === '1') {
   process.exit(0)
 }
 
-const url = process.env.DIRECT_URL || process.env.MIGRATE_DATABASE_URL || process.env.DATABASE_URL
-if (!url) {
+// Neon: "ep-xxx-pooler.region.aws.neon.tech" is the pooled host, the same name without "-pooler" is direct.
+function directUrlFor(raw) {
+  try {
+    const u = new URL(raw)
+    if (/^ep-[^.]+-pooler\./.test(u.hostname)) {
+      u.hostname = u.hostname.replace('-pooler.', '.')
+      u.searchParams.delete('pgbouncer')
+      return u.toString()
+    }
+  } catch {}
+  return raw
+}
+
+const configured = process.env.DIRECT_URL || process.env.MIGRATE_DATABASE_URL || process.env.DATABASE_URL
+if (!configured) {
   console.error('[migrate] DATABASE_URL is not set')
   process.exit(1)
 }
+const explicitDirect = !!(process.env.DIRECT_URL || process.env.MIGRATE_DATABASE_URL)
+const url = explicitDirect ? configured : directUrlFor(configured)
+if (url !== configured) console.log('[migrate] pooled database URL detected: using the direct host for migrations')
 const env = { ...process.env, DATABASE_URL: url }
-if (/pgbouncer=true|:6543\b/.test(url)) env.PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK = '1'
+const stillPooled = /pgbouncer=true|:6543\b|-pooler\./.test(url)
+if (stillPooled) env.PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK = '1'
 
 function prisma(args, opts = {}) {
   const r = spawnSync('npx', ['prisma', ...args], { env, stdio: opts.capture ? 'pipe' : 'inherit', encoding: 'utf8' })
   return r
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// `migrate deploy`, retried when another process (or a stale connection) holds the migration lock.
+// After the retries the lock is skipped once instead of blocking every deploy: migrations are written
+// to be idempotent, and a stuck lock is a worse failure than the small race it protects against.
+async function deployWithRetry() {
+  const wait = Number(process.env.MIGRATE_LOCK_WAIT_MS || 20000)
+  const isLockTimeout = (r) => /advisory lock|P1002/i.test((r.stdout || '') + (r.stderr || ''))
+  const run = (extra = {}) => {
+    const r = spawnSync('npx', ['prisma', 'migrate', 'deploy'], { env: { ...env, ...extra }, encoding: 'utf8' })
+    process.stdout.write(r.stdout || '')
+    process.stderr.write(r.stderr || '')
+    return r
+  }
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const r = run()
+    if (r.status === 0) return
+    if (!isLockTimeout(r)) return fail(r)
+    console.warn(`[migrate] migration lock is busy (attempt ${attempt}/3)${attempt < 3 ? `, retrying in ${Math.round(wait / 1000)}s` : ''}`)
+    if (attempt < 3) await sleep(wait)
+  }
+  console.warn('[migrate] WARNING: lock still busy after 3 attempts; running once without the lock')
+  const last = run({ PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK: '1' })
+  if (last.status !== 0) return fail(last)
+}
+
+function fail(r) {
+  console.error('[migrate] migrate deploy failed; the build is stopped so the previous deploy stays live')
+  process.exit(r.status || 1)
 }
 
 async function tableExists(client, name) {
@@ -71,11 +122,7 @@ async function main() {
     }
   }
 
-  const deploy = prisma(['migrate', 'deploy'])
-  if (deploy.status !== 0) {
-    console.error('[migrate] migrate deploy failed; the build is stopped so the previous deploy stays live')
-    process.exit(deploy.status || 1)
-  }
+  await deployWithRetry()
 
   // Warn (never fail) if schema.prisma has changes that no migration covers.
   const drift = prisma(['migrate', 'diff', '--from-url', url, '--to-schema-datamodel', 'prisma/schema.prisma', '--script'], { capture: true })
