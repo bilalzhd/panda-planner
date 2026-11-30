@@ -68,7 +68,16 @@ Deploying schema changes
 - Netlify runs `npm run migrate:deploy` (`scripts/migrate-deploy.js`) before the build. It applies pending migrations and never drops data on its own. (It replaced `prisma db push --accept-data-loss`.)
 - The first run against the old `db push`-created database baselines the existing migrations automatically; after that it is a plain `prisma migrate deploy`.
 - If a migration fails the build stops and the previous deploy stays live. If `schema.prisma` has changes without a migration, the build log prints a `WARNING` with the missing SQL.
-- If migrations need a direct (non-pooled) connection, set `DIRECT_URL` in Netlify. `SKIP_MIGRATE=1` skips the step in an emergency.
+- Migrations use the database's direct (non-pooled) host: for Neon the script derives it from the `-pooler` URL automatically, otherwise set `DIRECT_URL` in Netlify. If another build holds the migration lock it retries 3 times, then runs once without the lock rather than blocking the deploy. `SKIP_MIGRATE=1` skips the step in an emergency.
+
+Checks (CI)
+
+- `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: migrations applied to an empty Postgres, a check that `schema.prisma` has no changes without a migration, `tsc`, the PIN-lockout and dashboard-query tests, and `next build`.
+- Run the same things locally against a throwaway Postgres (the tests refuse non-local databases and wipe their tables):
+  - `DATABASE_URL=postgresql://postgres@127.0.0.1:5432/panda npm run migrate:deploy`
+  - `npx tsc --noEmit`
+  - `npx tsx scripts/pin-guard.test.ts` and `npx tsx scripts/dashboard-equivalence.test.ts`
+- Every merge to `main` starts a production deploy on Netlify, so group related changes into one PR.
 
 Environment
 
