@@ -62,6 +62,14 @@ Database Changes
   - `npx prisma migrate dev` (development)
   - `npx prisma generate` (if needed)
 
+Deploying schema changes
+
+- Every schema change needs a migration: `npx prisma migrate dev --name what_changed`, commit the generated `prisma/migrations/...` folder.
+- Netlify runs `npm run migrate:deploy` (`scripts/migrate-deploy.js`) before the build. It applies pending migrations and never drops data on its own. (It replaced `prisma db push --accept-data-loss`.)
+- The first run against the old `db push`-created database baselines the existing migrations automatically; after that it is a plain `prisma migrate deploy`.
+- If a migration fails the build stops and the previous deploy stays live. If `schema.prisma` has changes without a migration, the build log prints a `WARNING` with the missing SQL.
+- If migrations need a direct (non-pooled) connection, set `DIRECT_URL` in Netlify. `SKIP_MIGRATE=1` skips the step in an emergency.
+
 Environment
 
 - Supabase storage configuration in `.env` (see `.env.example`):
