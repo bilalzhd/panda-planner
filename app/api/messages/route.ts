@@ -63,6 +63,11 @@ export async function GET(req: NextRequest) {
     orderBy: { createdAt: 'asc' },
     include: { sender: { select: { id: true, name: true, email: true } } },
   })
+  // Opening a conversation marks what the partner sent me as read (clears the unread badge).
+  await prisma.userMessage.updateMany({
+    where: { senderId: partnerId, receiverId: user.id, readAt: null },
+    data: { readAt: new Date() },
+  })
   return Response.json({ messages, sharedProjects: shared })
 }
 
