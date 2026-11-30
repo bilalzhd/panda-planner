@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { NextRequest } from 'next/server'
 import { requireUser, projectWhereForUser, ensureProjectPermission } from '@/lib/tenant'
+import { publicUserSelect } from '@/lib/api-selects'
 
 type Params = { params: { id: string } }
 
@@ -12,7 +13,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   const projectWhere = await projectWhereForUser(user.id)
   const task = await prisma.task.findFirst({ where: { id: params.id, project: projectWhere } })
   if (!task) return Response.json({ error: 'Not found' }, { status: 404 })
-  const comments = await prisma.comment.findMany({ where: { taskId: params.id }, include: { author: true }, orderBy: { createdAt: 'asc' } })
+  const comments = await prisma.comment.findMany({ where: { taskId: params.id }, include: { author: { select: publicUserSelect } }, orderBy: { createdAt: 'asc' } })
   return Response.json(comments)
 }
 

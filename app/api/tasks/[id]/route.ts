@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server'
 import { requireUser, projectWhereForUser, ensureProjectPermission } from '@/lib/tenant'
 import { sendTaskAssignedEmail, sendTaskStatusChangedEmail } from '@/lib/email'
 import { getAssignedUserIds, normalizeAssignedUserIds } from '@/lib/task-assignees'
+import { publicUserSelect } from '@/lib/api-selects'
 
 type Params = { params: { id: string } }
 
@@ -15,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   const projectWhere = await projectWhereForUser(user.id)
   const task = await prisma.task.findFirst({
     where: { id: params.id, project: projectWhere },
-    include: { project: true, assignedTo: true, createdBy: true, comments: { include: { author: true } }, attachments: true, timesheets: true },
+    include: { project: true, assignedTo: { select: publicUserSelect }, createdBy: { select: publicUserSelect }, comments: { include: { author: { select: publicUserSelect } } }, attachments: true, timesheets: true },
   })
   if (!task) return Response.json({ error: 'Not found' }, { status: 404 })
   return Response.json(task)
@@ -29,7 +30,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const projectWhere = await projectWhereForUser(user.id)
   const existing = await prisma.task.findFirst({
     where: { id: params.id, project: projectWhere },
-    include: { project: true, assignedTo: true },
+    include: { project: true, assignedTo: { select: publicUserSelect } },
   })
   if (!existing) return Response.json({ error: 'Not found' }, { status: 404 })
   const body = await req.json()
@@ -47,7 +48,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       dueDate: dueDate ? new Date(dueDate) : undefined,
       assignedTo: assigneesProvided ? { set: nextAssignedToIds.map((id) => ({ id })) } : undefined,
     },
-    include: { project: true, assignedTo: true, createdBy: true, comments: { include: { author: true } }, attachments: true, timesheets: true },
+    include: { project: true, assignedTo: { select: publicUserSelect }, createdBy: { select: publicUserSelect }, comments: { include: { author: { select: publicUserSelect } } }, attachments: true, timesheets: true },
   })
   if (assigneesProvided) {
     const previousAssigneeIds = new Set(getAssignedUserIds(existing))
