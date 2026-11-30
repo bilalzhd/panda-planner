@@ -94,6 +94,8 @@ model Project {
   seoReportLastSentAt  DateTime?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
+
+  @@index([teamId, archivedAt])
 }
 
 model ProjectAccess {
@@ -107,6 +109,8 @@ model ProjectAccess {
   lastSeenAt  DateTime?
 
   @@unique([projectId, userId])
+
+  @@index([userId])
 }
 
 model Credential {
@@ -118,6 +122,8 @@ model Credential {
   secretEnc String   @db.Text // AES-GCM encrypted secret
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([projectId])
 }
 
 model Task {
@@ -146,6 +152,11 @@ model Task {
   schedules   TaskSchedule[]
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
+
+  @@index([projectId, status])
+  @@index([projectId, dueDate])
+  @@index([dueDate])
+  @@index([parentId])
 }
 
 model Timesheet {
@@ -159,6 +170,9 @@ model Timesheet {
   date      DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([taskId])
+  @@index([userId, date])
 }
 
 // Schedule rules to surface tasks in the timesheet grid automatically
@@ -178,6 +192,9 @@ model TaskSchedule {
   endDate     DateTime?
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
+
+  @@index([taskId])
+  @@index([userId])
 }
 
 model Comment {
@@ -189,6 +206,8 @@ model Comment {
   content   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([taskId, createdAt])
 }
 
 model Attachment {
@@ -202,6 +221,8 @@ model Attachment {
   uploadedBy   User?    @relation("AttachmentsUploaded", fields: [uploadedById], references: [id])
   uploadedById String?
   createdAt    DateTime @default(now())
+
+  @@index([taskId])
 }
 
 enum TeamRole {
@@ -233,6 +254,8 @@ model Membership {
   createdAt DateTime @default(now())
 
   @@unique([teamId, userId])
+
+  @@index([userId])
 }
 
 // Lightweight team-wide message for async chat/requests

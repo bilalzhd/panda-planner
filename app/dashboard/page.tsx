@@ -4,63 +4,24 @@ import { TaskCard } from '@/components/task-card'
 import { KanbanBoard } from '@/components/kanban-board'
 import { requireUser, projectWhereForUser } from '@/lib/tenant'
 import { Progress } from '@/components/ui/progress'
-import { assignmentRank, isAssignedToUser } from '@/lib/task-assignees'
-import { publicUserSelect } from '@/lib/api-selects'
+import { assignmentRank } from '@/lib/task-assignees'
+import { getDashboardData } from '@/lib/dashboard-data'
 
 export const dynamic = 'force-dynamic'
 
 async function getData() {
   const { user } = await requireUser()
   const projectWhere = await projectWhereForUser(user.id)
-  const [projects, tasksToday, allTasks, timesheets] = await Promise.all([
-    prisma.project.findMany({ where: projectWhere, orderBy: { createdAt: 'desc' } }),
-    prisma.task.findMany({
-      where: {
-        project: projectWhere,
-        dueDate: {
-          gte: new Date(new Date().toDateString()),
-          lt: new Date(new Date().setDate(new Date().getDate() + 1)),
-        },
-      },
-      include: { assignedTo: { select: publicUserSelect } },
-      orderBy: { dueDate: 'asc' },
-    }),
-    prisma.task.findMany({
-      where: { project: projectWhere },
-      include: { assignedTo: { select: publicUserSelect } },
-      orderBy: { createdAt: 'desc' },
-    }),
-    prisma.timesheet.findMany({ where: { task: { project: projectWhere } } }),
-  ])
-  return { projects, tasksToday, allTasks, timesheets, user }
+  const data = await getDashboardData(prisma, user.id, projectWhere)
+  return { ...data, user }
 }
 
 export default async function DashboardPage() {
-  const { projects, tasksToday, allTasks, timesheets, user } = await getData()
+  const { projects, tasksToday, yourUpcoming, overdueYours, openTasks, doneThisWeek, hoursLogged, progress, kanbanTasks, user } =
+    await getData()
   const projectById = Object.fromEntries(projects.map((p) => [p.id, p]))
-  const startOfToday = new Date(new Date().toDateString())
-  const startOfTomorrow = new Date(new Date(startOfToday).setDate(startOfToday.getDate() + 1))
-  // Your upcoming = your non-done tasks with dueDate today or later
+  const progressByProject = Object.fromEntries(progress.map((x) => [x.projectId, x]))
   const prRank = (p?: string | null) => (p === 'HIGH' ? 0 : p === 'MEDIUM' ? 1 : 2)
-  const yourUpcoming = allTasks
-    .filter((t) => isAssignedToUser(t, user.id) && t.status !== 'DONE' && t.dueDate && new Date(t.dueDate) >= startOfToday)
-    .sort((a, b) => {
-      const pa = prRank((a as any).priority)
-      const pb = prRank((b as any).priority)
-      if (pa !== pb) return pa - pb
-      return new Date(a.dueDate || 0).getTime() - new Date(b.dueDate || 0).getTime()
-    })
-  const overdueYours = allTasks
-    .filter((t) => isAssignedToUser(t, user.id) && t.status !== 'DONE' && t.dueDate && new Date(t.dueDate) < startOfToday)
-    .sort((a, b) => {
-      const pa = prRank((a as any).priority)
-      const pb = prRank((b as any).priority)
-      if (pa !== pb) return pa - pb
-      return new Date(a.dueDate || 0).getTime() - new Date(b.dueDate || 0).getTime()
-    })
-  const openTasks = allTasks.filter((t) => (t as any).status === 'TODO').length
-  const doneThisWeek = allTasks.filter((t) => t.status === 'DONE' && t.updatedAt > new Date(Date.now() - 7*24*3600*1000)).length
-  const hoursLogged = timesheets.reduce((acc, t) => acc + Number(t.hours), 0)
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-4">
@@ -150,9 +111,7 @@ export default async function DashboardPage() {
             <CardContent className="min-h-40">
               {projects.length === 0 && <div className="text-sm text-white/60">No projects</div>}
               {projects.slice(0, 3).map((p) => {
-                const tasks = allTasks.filter((t) => t.projectId === p.id)
-                const done = tasks.filter((t) => t.status === 'DONE').length
-                const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0
+                const pct = progressByProject[p.id]?.pct ?? 0
                 return (
                   <div key={p.id} className="mb-3">
                     <div className="mb-1 text-sm flex items-center gap-2">
@@ -171,7 +130,7 @@ export default async function DashboardPage() {
 
       <div>
         <div className="mb-2 text-sm font-semibold">Global To-Do</div>
-        <KanbanBoard tasks={allTasks as any} currentUserId={user.id} limitPerColumn={5} showViewAllLinks />
+        <KanbanBoard tasks={kanbanTasks as any} currentUserId={user.id} limitPerColumn={5} showViewAllLinks />
       </div>
 
       {/* Invite form moved to Team page */}
