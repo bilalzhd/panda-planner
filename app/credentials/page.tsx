@@ -29,7 +29,7 @@ export default function CredentialsPage() {
     const res = await fetch('/api/credentials/reveal', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin })
+      body: JSON.stringify({ pin, projectId: projectFilter || undefined })
     })
     setLoading(false)
     if (!res.ok) {
@@ -71,10 +71,10 @@ export default function CredentialsPage() {
       </div>
 
       <div className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
-        <DialogHeader>Reveal All Credentials</DialogHeader>
+        <DialogHeader>{projectFilter ? 'Reveal Project Credentials' : 'Reveal All Credentials'}</DialogHeader>
         <div className="space-y-2 p-1">
           <div className="text-xs text-white/70">
-            Enter your PIN to reveal all stored passwords across your projects. The first time you do this, your PIN will be set.
+            Enter your PIN to reveal stored passwords{projectFilter ? ' for this project' : ' across your projects'}. The first time you do this, the PIN you enter becomes your PIN (at least 6 characters). After 5 wrong attempts the vault locks for a while.
           </div>
           <div className="flex gap-2 items-center">
             <Input type="password" placeholder="PIN" value={pin} onChange={(e) => setPin(e.target.value)} className="max-w-xs" />

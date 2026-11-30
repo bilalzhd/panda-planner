@@ -45,8 +45,8 @@ export default function PinSettingsPage() {
             {hasPin && (
               <Input type="password" placeholder="Current PIN" value={currentPin} onChange={(e) => setCurrentPin(e.target.value)} />
             )}
-            <Input type="password" placeholder={hasPin ? 'New PIN' : 'Set PIN'} value={newPin} onChange={(e) => setNewPin(e.target.value)} />
-            <Button onClick={save} disabled={saving || newPin.length < 4}>{saving ? 'Saving...' : hasPin ? 'Change PIN' : 'Set PIN'}</Button>
+            <Input type="password" placeholder={hasPin ? 'New PIN (min 6 characters)' : 'Set PIN (min 6 characters)'} value={newPin} onChange={(e) => setNewPin(e.target.value)} />
+            <Button onClick={save} disabled={saving || newPin.length < 6}>{saving ? 'Saving...' : hasPin ? 'Change PIN' : 'Set PIN'}</Button>
             {msg && <div className={`text-sm ${msg.includes('updated') ? 'text-green-400' : 'text-red-400'}`}>{msg}</div>}
           </div>
         )}
